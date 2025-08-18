@@ -49,30 +49,20 @@ type AmeshAnimationResult struct {
 // GetAmeshAnimationGif returns an animated GIF of the amesh radar data
 func GetAmeshAnimationGif() (*AmeshAnimationResult, error) {
 	now := time.Now()
-
-	// 過去30分間のエントリを取得
-	start := now.Add(-30 * time.Minute)
-	entries := amesh.GetEntries(start, now)
-
-	// アニメーションGIFを生成（200ms間隔、ループあり）
-	gifData, err := entries.ToGif(200, false)
+	entries := amesh.GetEntries(now.Add(-40*time.Minute), now)
+	g, err := entries.ToGif(500, false)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create GIF: %w", err)
 	}
-
-	// GIF形式でエンコード
 	var buf bytes.Buffer
-	if err := gif.EncodeAll(&buf, gifData); err != nil {
+	if err := gif.EncodeAll(&buf, g); err != nil {
 		return nil, fmt.Errorf("failed to encode GIF: %w", err)
 	}
-
-	// 実際のエントリの時刻範囲を取得
 	var startTime, endTime time.Time
 	if len(entries) > 0 {
 		startTime = entries[0].Time
 		endTime = entries[len(entries)-1].Time
 	}
-
 	return &AmeshAnimationResult{
 		Image:     &buf,
 		StartTime: startTime,
