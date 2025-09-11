@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-This is a Slack bot written in Go that provides Tokyo rain radar images from Tokyo Amesh (http://tokyo-ame.jwa.or.jp/). The bot listens for mentions or slash commands and returns the latest rain radar composite image.
+This is a Slack bot written in Go that provides Tokyo rain radar images from Tokyo Amesh (http://tokyo-ame.jwa.or.jp/). The bot listens for slash commands and returns the latest rain radar composite image or animated GIF. It supports both static PNG images and animated GIF modes.
 
 ## Commands
 
@@ -12,6 +12,10 @@ This is a Slack bot written in Go that provides Tokyo rain radar images from Tok
 ```bash
 go build -o amesh-bot .
 ./amesh-bot <app-level-token> <slack-client-token>
+
+# With options
+./amesh-bot -debug <app-level-token> <slack-client-token>
+./amesh-bot -static <app-level-token> <slack-client-token>
 ```
 
 ### Linting
@@ -35,41 +39,58 @@ goreleaser build --snapshot --clean
 
 ### Core Components
 
-- **main.go**: Entry point that initializes the bot with tokens and starts the event loop
-- **client/bot.go**: Main bot implementation using Slack's Socket Mode API
-- **client/handler.go**: Event handlers for Slack messages and slash commands
-- **client/amesh.go**: Rain radar image fetching and composition from Tokyo Amesh
-- **client/context.go**: Context management for version tracking
+- **main.go**: Entry point that parses command-line flags (-debug, -static) and initializes the bot with tokens
+- **client/bot.go**: Main bot implementation using Slack's Socket Mode API with version tracking
+- **client/handler.go**: Event handlers for slash commands with branching logic for different modes
+- **client/amesh.go**: Rain radar image fetching and composition using the otiai10/amesh library
+- **client/context.go**: Context management for version tracking of both bot and amesh library
 
 ### Bot Functionality
 
-When mentioned or invoked via slash command, the bot:
-1. Fetches the latest rain radar data from Tokyo Amesh
-2. Composes three layers: terrain map, rain mesh data, and location labels
-3. Generates a PNG composite image
-4. Posts the image to Slack with appropriate metadata
+The bot supports two operation modes:
+1. **Animation mode** (default): Returns animated GIF showing 40 minutes of radar history
+2. **Static mode** (-static flag): Returns single PNG image of current conditions
 
-### Image Composition
+When invoked via `/amesh` slash command:
+- Posts initial acknowledgment message to channel
+- Fetches latest rain radar data using otiai10/amesh library
+- Generates either PNG (static) or GIF (animation) composite image
+- Posts image as reply in thread of initial message using ThreadTimestamp
+- Special `/amesh version` command returns bot and library version info in thread
 
-The bot fetches and combines three image layers from Tokyo Amesh:
-- **Terrain map** (`/map/map000.jpg`): Base geographical layer
-- **Rain mesh** (`/mesh/000/YYYYMMDDHHMM.gif`): Current precipitation data
-- **Location labels** (`/map/msk000.png`): City names and prefecture boundaries
+### Image Processing
+
+Uses the otiai10/amesh library which handles:
+- Fetching from Tokyo Amesh service endpoints
+- Merging terrain maps, rain mesh data, and location labels
+- Image encoding to PNG or animated GIF formats
+- Time-based data retrieval with 5-minute intervals
 
 ### Key Dependencies
 
-- `github.com/slack-go/slack`: Slack API client with Socket Mode support
-- Standard Go libraries: `image`, `net/http`, `time` for image processing and HTTP requests
+- `github.com/otiai10/amesh v1.4.0`: Core library for Tokyo Amesh data fetching and image processing
+- `github.com/slack-go/slack v0.17.3`: Slack API client with Socket Mode support
+- Standard Go libraries: `image/png`, `image/gif`, `bytes` for image handling
 
 ### External Requirements
 
-- Internet access to fetch images from Tokyo Amesh (http://tokyo-ame.jwa.or.jp/)
+- Internet access to fetch images from Tokyo Amesh service
 - Slack app with Socket Mode enabled and proper OAuth scopes
+- Two tokens required: app-level token and bot token
 
 ## Development Notes
 
 - Uses Go 1.24.5
 - No test files present in codebase
-- Linting configured with golangci-lint using moderate complexity rules
+- Linting configured with golangci-lint using standard rules
 - Built for Linux/amd64 in release configuration
-- Rain data updates every 5 minutes, timestamps are rounded to 5-minute intervals
+- Version information extracted from build metadata and dependency versions
+- Error handling includes Japanese error messages for user-facing responses
+
+### Threading Implementation
+
+All bot responses are organized using Slack threads:
+- Initial slash command triggers a parent message with the command text
+- All subsequent responses (images, errors, version info) are posted as thread replies
+- Functions accept `threadTimestamp` parameter to maintain thread continuity
+- Uses `slack.MsgOptionTS()` for text messages and `ThreadTimestamp` field for file uploads
