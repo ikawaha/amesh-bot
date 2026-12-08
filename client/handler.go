@@ -50,7 +50,7 @@ func postAmeshResult(ctx context.Context, client *socketmode.Client, channel str
 		}
 		return
 	}
-	if _, err = client.UploadFileV2Context(ctx, slack.UploadFileV2Parameters{
+	if _, err = client.UploadFileContext(ctx, slack.UploadFileParameters{
 		FileSize:        result.Image.Len(),
 		Reader:          result.Image,
 		Filename:        "amesh_" + time.Now().Format("20060102150405") + ".png",
@@ -74,7 +74,7 @@ func postAmeshAnimationResult(ctx context.Context, client *socketmode.Client, ch
 		}
 		return
 	}
-	if _, err = client.UploadFileV2Context(ctx, slack.UploadFileV2Parameters{
+	if _, err = client.UploadFileContext(ctx, slack.UploadFileParameters{
 		FileSize:        result.Image.Len(),
 		Reader:          result.Image,
 		Filename:        "amesh_" + time.Now().Format("20060102150405") + ".gif",
