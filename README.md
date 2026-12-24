@@ -7,12 +7,17 @@ A tiny Slack bot that provides Tokyo rainfall radar images using the [Tokyo Ames
 ### Command Line Options
 
 ```bash
-# Default mode (animation)
+# Default mode (animation) with CLI arguments
 ./amesh-bot <app-level-token> <slack-client-token>
+
+# Or pass tokens via environment variables (recommended to avoid exposing tokens in process listings)
+SLACK_APP_TOKEN=<app-level-token> SLACK_BOT_TOKEN=<slack-client-token> ./amesh-bot
 
 # Show help
 ./amesh-bot -h
 ```
+
+When positional arguments are provided, they take precedence over `SLACK_APP_TOKEN` and `SLACK_BOT_TOKEN`.
 
 ### Slack Commands
 
