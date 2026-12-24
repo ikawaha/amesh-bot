@@ -7,6 +7,9 @@ A tiny Slack bot that provides Tokyo rainfall radar images using the [Tokyo Ames
 ### Command Line Options
 
 ```bash
+# Build
+go build -o amesh-bot .
+
 # Default mode (animation) with CLI arguments
 ./amesh-bot <app-level-token> <slack-client-token>
 
